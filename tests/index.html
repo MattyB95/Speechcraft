@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Speechcraft — Test Runner</title>
+    <style>
+      :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --surface2: #252838;
+        --accent: #6c63ff;
+        --accent2: #a78bfa;
+        --correct: #22c55e;
+        --skipped: #f59e0b;
+        --wrong: #ef4444;
+        --text: #e2e8f0;
+        --text-muted: #64748b;
+        --radius: 10px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        min-height: 100vh;
+        padding: 0 0 48px;
+      }
+
+      .app-header {
+        width: 100%;
+        padding: 18px 32px;
+        border-bottom: 1px solid var(--surface2);
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 32px;
+      }
+
+      .app-header h1 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--accent2);
+      }
+
+      .app-header .tagline {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .container {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* ── Summary bar ── */
+      .summary-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--surface);
+        border: 1px solid var(--surface2);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        margin-bottom: 28px;
+        flex-wrap: wrap;
+      }
+
+      .summary-bar .summary-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text);
+        flex: 1;
+        min-width: 120px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+
+      .badge-pass {
+        background: rgba(34, 197, 94, 0.15);
+        color: var(--correct);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+      }
+
+      .badge-fail {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--wrong);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+      }
+
+      .badge-total {
+        background: rgba(108, 99, 255, 0.12);
+        color: var(--accent2);
+        border: 1px solid rgba(108, 99, 255, 0.3);
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 6px;
+        background: var(--surface2);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+
+      .progress-fill-pass {
+        height: 100%;
+        background: var(--correct);
+        border-radius: 3px;
+        transition: width 0.4s ease;
+      }
+
+      /* ── Test groups ── */
+      .group {
+        margin-bottom: 22px;
+      }
+
+      .group-header {
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: var(--accent2);
+        padding: 8px 0 6px;
+        border-bottom: 1px solid var(--surface2);
+        margin-bottom: 8px;
+      }
+
+      .test-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        margin-bottom: 2px;
+      }
+
+      .test-row:hover {
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .status-dot {
+        flex-shrink: 0;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        margin-top: 4px;
+      }
+
+      .status-dot.pass {
+        background: var(--correct);
+      }
+      .status-dot.fail {
+        background: var(--wrong);
+      }
+
+      .test-name {
+        font-size: 0.92rem;
+        color: var(--text);
+        flex: 1;
+      }
+
+      .test-status {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+
+      .test-status.pass {
+        background: rgba(34, 197, 94, 0.12);
+        color: var(--correct);
+      }
+
+      .test-status.fail {
+        background: rgba(239, 68, 68, 0.12);
+        color: var(--wrong);
+      }
+
+      .failure-detail {
+        font-size: 0.83rem;
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.07);
+        border-left: 3px solid rgba(239, 68, 68, 0.4);
+        border-radius: 0 4px 4px 0;
+        padding: 6px 10px;
+        margin-top: 4px;
+        font-family: 'Menlo', 'Consolas', monospace;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      .test-cell {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Speechcraft</h1>
+      <span class="tagline">Test Runner</span>
+    </header>
+
+    <div class="container">
+      <div class="summary-bar" id="summary-bar">
+        <span class="summary-title" id="summary-title">Running tests...</span>
+        <span class="badge badge-pass" id="badge-pass">0 passed</span>
+        <span class="badge badge-fail" id="badge-fail">0 failed</span>
+        <span class="badge badge-total" id="badge-total">0 total</span>
+        <div class="progress-track" style="width: 100%; flex-basis: 100%">
+          <div class="progress-fill-pass" id="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="results"></div>
+    </div>
+
+    <script src="../engine.js"></script>
+    <script>
+      'use strict';
+
+      // ── Minimal test framework ──────────────────────────────────────────────
+
+      const suites = [];
+      let currentSuite = null;
+
+      function describe(name, fn) {
+        currentSuite = { name, tests: [] };
+        suites.push(currentSuite);
+        fn();
+        currentSuite = null;
+      }
+
+      function it(name, fn) {
+        const test = { name, passed: false, error: null };
+        try {
+          fn();
+          test.passed = true;
+        } catch (e) {
+          test.passed = false;
+          test.error = e.message || String(e);
+        }
+        currentSuite.tests.push(test);
+      }
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message || 'Assertion failed');
+      }
+
+      function expect(actual) {
+        return {
+          toBe(expected) {
+            if (actual !== expected) {
+              throw new Error(
+                `Expected ${JSON.stringify(expected)} but got ${JSON.stringify(actual)}`
+              );
+            }
+          },
+          toEqual(expected) {
+            const a = JSON.stringify(actual);
+            const e = JSON.stringify(expected);
+            if (a !== e) {
+              throw new Error(`Expected ${e} but got ${a}`);
+            }
+          },
+          toBeTrue() {
+            if (actual !== true) throw new Error(`Expected true but got ${JSON.stringify(actual)}`);
+          },
+          toBeFalse() {
+            if (actual !== false)
+              throw new Error(`Expected false but got ${JSON.stringify(actual)}`);
+          },
+          toBeGreaterThan(n) {
+            if (!(actual > n)) throw new Error(`Expected ${actual} to be greater than ${n}`);
+          },
+        };
+      }
+
+      // ── Tests ───────────────────────────────────────────────────────────────
+
+      describe('cleanWord', () => {
+        it('lowercases a word', () => {
+          expect(cleanWord('Hello')).toBe('hello');
+        });
+
+        it('strips trailing punctuation (comma, full stop, exclamation)', () => {
+          expect(cleanWord('world,')).toBe('world');
+          expect(cleanWord('end.')).toBe('end');
+          expect(cleanWord('go!')).toBe('go');
+        });
+
+        it('strips leading punctuation', () => {
+          expect(cleanWord('"start')).toBe('start');
+          expect(cleanWord('(hello')).toBe('hello');
+        });
+
+        it("preserves apostrophes (don't → don't)", () => {
+          expect(cleanWord("don't")).toBe("don't");
+        });
+
+        it('returns empty string for all-punctuation input', () => {
+          expect(cleanWord('...')).toBe('');
+          expect(cleanWord('---')).toBe('');
+        });
+
+        it('leaves digits intact', () => {
+          expect(cleanWord('42')).toBe('42');
+          expect(cleanWord('mp3')).toBe('mp3');
+        });
+      });
+
+      describe('tokenise', () => {
+        it('splits a normal sentence into words', () => {
+          expect(tokenise('the quick brown fox')).toEqual(['the', 'quick', 'brown', 'fox']);
+        });
+
+        it('handles multiple consecutive spaces', () => {
+          expect(tokenise('hello   world')).toEqual(['hello', 'world']);
+        });
+
+        it('handles leading and trailing whitespace', () => {
+          expect(tokenise('  hello world  ')).toEqual(['hello', 'world']);
+        });
+
+        it('handles newlines between words', () => {
+          expect(tokenise('hello\nworld')).toEqual(['hello', 'world']);
+        });
+
+        it('filters out tokens that are purely punctuation (e.g. "---")', () => {
+          expect(tokenise('hello --- world')).toEqual(['hello', 'world']);
+          expect(tokenise('one ... two')).toEqual(['one', 'two']);
+        });
+
+        it('returns empty array for an empty string', () => {
+          expect(tokenise('')).toEqual([]);
+        });
+      });
+
+      describe('createSession', () => {
+        it('targetWords is correctly tokenised from the passage', () => {
+          const s = createSession('Hello world');
+          expect(s.targetWords).toEqual(['Hello', 'world']);
+        });
+
+        it('currentIndex is 0', () => {
+          const s = createSession('foo bar');
+          expect(s.currentIndex).toBe(0);
+        });
+
+        it('first word state is "current"', () => {
+          const s = createSession('one two three');
+          expect(s.wordStates[0]).toBe('current');
+        });
+
+        it('remaining word states are all "pending"', () => {
+          const s = createSession('one two three');
+          assert(
+            s.wordStates.slice(1).every((st) => st === 'pending'),
+            'Expected all states after index 0 to be "pending"'
+          );
+        });
+
+        it('does not share array references with a subsequent call', () => {
+          const s1 = createSession('foo bar');
+          const s2 = createSession('foo bar');
+          assert(
+            s1.wordStates !== s2.wordStates,
+            'wordStates arrays should not be the same reference'
+          );
+          assert(
+            s1.targetWords !== s2.targetWords,
+            'targetWords arrays should not be the same reference'
+          );
+        });
+      });
+
+      describe('matchWords — core algorithm', () => {
+        function freshSession(passage) {
+          return createSession(passage);
+        }
+
+        it('empty spokenWords → session unchanged, advanced: false', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, []);
+          expect(result.currentIndex).toBe(0);
+          expect(result.advanced).toBeFalse();
+        });
+
+        it('single correct word → state "correct", currentIndex advances to 1', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['one']);
+          expect(result.wordStates[0]).toBe('correct');
+          expect(result.currentIndex).toBe(1);
+        });
+
+        it('matching is case-insensitive ("The" matches "the")', () => {
+          const s = freshSession('the quick fox');
+          const result = matchWords(s, ['The']);
+          expect(result.wordStates[0]).toBe('correct');
+        });
+
+        it('punctuation on target word is ignored ("fox," matched by "fox")', () => {
+          const s = freshSession('the fox,');
+          const r1 = matchWords(s, ['the']);
+          const r2 = matchWords(r1, ['fox']);
+          expect(r2.wordStates[1]).toBe('correct');
+        });
+
+        it('punctuation on spoken word is ignored', () => {
+          const s = freshSession('hello world');
+          const result = matchWords(s, ['hello,']);
+          expect(result.wordStates[0]).toBe('correct');
+        });
+
+        it('apostrophe contractions match ("don\'t" matches "don\'t")', () => {
+          const s = freshSession("I don't know");
+          const r1 = matchWords(s, ['I']);
+          const r2 = matchWords(r1, ["don't"]);
+          expect(r2.wordStates[1]).toBe('correct');
+        });
+
+        it('unrecognised word does not advance currentIndex', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['blah']);
+          expect(result.currentIndex).toBe(0);
+          expect(result.advanced).toBeFalse();
+        });
+
+        it('multiple unrecognised words before a correct one — correct one still matches', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['blah', 'blah', 'one']);
+          expect(result.wordStates[0]).toBe('correct');
+          expect(result.currentIndex).toBe(1);
+        });
+
+        it('skip 1 word via lookahead — intermediate marked "skipped", matched word "correct"', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['two']);
+          expect(result.wordStates[0]).toBe('skipped');
+          expect(result.wordStates[1]).toBe('correct');
+          expect(result.currentIndex).toBe(2);
+        });
+
+        it('skip 2 words via lookahead', () => {
+          const s = freshSession('one two three four');
+          const result = matchWords(s, ['three']);
+          expect(result.wordStates[0]).toBe('skipped');
+          expect(result.wordStates[1]).toBe('skipped');
+          expect(result.wordStates[2]).toBe('correct');
+          expect(result.currentIndex).toBe(3);
+        });
+
+        it('skip exactly LOOKAHEAD (4) words — still matches', () => {
+          // passage has 6 words; skip the first 4, match word at index 4
+          const s = freshSession('a b c d e f');
+          const result = matchWords(s, ['e']);
+          expect(result.wordStates[4]).toBe('correct');
+          assert(
+            ['skipped'].includes(result.wordStates[0]) &&
+              ['skipped'].includes(result.wordStates[1]) &&
+              ['skipped'].includes(result.wordStates[2]) &&
+              ['skipped'].includes(result.wordStates[3]),
+            'Expected words 0-3 to be skipped'
+          );
+          expect(result.currentIndex).toBe(5);
+        });
+
+        it('skip LOOKAHEAD+1 (5) words — not matched, no advance', () => {
+          // passage has 7 words; word at index 5 is beyond lookahead from index 0
+          const s = freshSession('a b c d e f g');
+          const result = matchWords(s, ['f']);
+          expect(result.currentIndex).toBe(0);
+          expect(result.advanced).toBeFalse();
+        });
+
+        it('sequential calls accumulate progress correctly', () => {
+          const s = freshSession('one two three four');
+          const r1 = matchWords(s, ['one', 'two']);
+          expect(r1.currentIndex).toBe(2);
+          const r2 = matchWords(r1, ['three', 'four']);
+          expect(r2.currentIndex).toBe(4);
+          expect(r2.wordStates[2]).toBe('correct');
+          expect(r2.wordStates[3]).toBe('correct');
+        });
+
+        it('after all words matched, currentIndex equals targetWords.length', () => {
+          const s = freshSession('one two');
+          const r1 = matchWords(s, ['one']);
+          const r2 = matchWords(r1, ['two']);
+          expect(r2.currentIndex).toBe(2);
+          expect(r2.currentIndex).toBe(r2.targetWords.length);
+        });
+
+        it('the word at the new currentIndex is marked "current" after advance', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['one']);
+          expect(result.wordStates[result.currentIndex]).toBe('current');
+        });
+
+        it('advanced is true when at least one word matched', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['one']);
+          expect(result.advanced).toBeTrue();
+        });
+
+        it('advanced is false when no words matched', () => {
+          const s = freshSession('one two three');
+          const result = matchWords(s, ['xyz']);
+          expect(result.advanced).toBeFalse();
+        });
+
+        it('input session object is not mutated (immutability check)', () => {
+          const s = freshSession('one two three');
+          const originalStates = [...s.wordStates];
+          const originalIndex = s.currentIndex;
+          matchWords(s, ['one', 'two']);
+          expect(s.currentIndex).toBe(originalIndex);
+          expect(s.wordStates).toEqual(originalStates);
+        });
+
+        it('words remaining after all target words are consumed are silently ignored', () => {
+          const s = freshSession('one two');
+          const r1 = matchWords(s, ['one', 'two']);
+          // Pass extra words after all are consumed
+          const r2 = matchWords(r1, ['three', 'four', 'five']);
+          expect(r2.currentIndex).toBe(2);
+          expect(r2.targetWords.length).toBe(2);
+        });
+
+        it('full perfect recitation in a single call → all words "correct"', () => {
+          const s = freshSession('the quick brown fox');
+          const result = matchWords(s, ['the', 'quick', 'brown', 'fox']);
+          assert(
+            result.wordStates.every((st) => st === 'correct'),
+            `Expected all states to be "correct", got: ${JSON.stringify(result.wordStates)}`
+          );
+          expect(result.currentIndex).toBe(4);
+        });
+      });
+
+      describe('getResults', () => {
+        it('all-correct session → accuracy 100%, missed 0, skipped 0', () => {
+          const s = createSession('one two three');
+          const perfect = matchWords(s, ['one', 'two', 'three']);
+          const r = getResults(perfect);
+          expect(r.accuracy).toBe(100);
+          expect(r.missed).toBe(0);
+          expect(r.skipped).toBe(0);
+          expect(r.correct).toBe(3);
+        });
+
+        it('fresh session (all pending) → accuracy 0%, missed equals total', () => {
+          const s = createSession('one two three');
+          const r = getResults(s);
+          expect(r.accuracy).toBe(0);
+          expect(r.missed).toBe(3);
+        });
+
+        it('half correct, half pending → accuracy 50%', () => {
+          const s = createSession('one two three four');
+          const half = matchWords(s, ['one', 'two']);
+          const r = getResults(half);
+          expect(r.accuracy).toBe(50);
+        });
+
+        it('words marked "skipped" are counted in skipped, not correct', () => {
+          const s = createSession('one two three');
+          // skip "two" by saying "three"
+          const result = matchWords(s, ['one', 'three']);
+          const r = getResults(result);
+          expect(r.skipped).toBe(1);
+          expect(r.correct).toBe(2);
+        });
+
+        it('words marked "current" count as missed (not yet spoken)', () => {
+          const s = createSession('one two three');
+          const r = getResults(s);
+          // word at index 0 is 'current', rest are 'pending' → all missed
+          expect(r.missed).toBe(3);
+        });
+
+        it('total always equals targetWords.length', () => {
+          const s = createSession('alpha beta gamma delta');
+          const r = getResults(s);
+          expect(r.total).toBe(s.targetWords.length);
+          expect(r.total).toBe(4);
+        });
+      });
+
+      // ── Render results ──────────────────────────────────────────────────────
+
+      let totalPass = 0;
+      let totalFail = 0;
+      let totalTests = 0;
+
+      const resultsEl = document.getElementById('results');
+
+      suites.forEach((suite) => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'group';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'group-header';
+        headerEl.textContent = suite.name;
+        groupEl.appendChild(headerEl);
+
+        suite.tests.forEach((test) => {
+          totalTests++;
+          if (test.passed) totalPass++;
+          else totalFail++;
+
+          const rowEl = document.createElement('div');
+          rowEl.className = 'test-row';
+
+          const dotEl = document.createElement('div');
+          dotEl.className = `status-dot ${test.passed ? 'pass' : 'fail'}`;
+
+          const cellEl = document.createElement('div');
+          cellEl.className = 'test-cell';
+
+          const nameEl = document.createElement('span');
+          nameEl.className = 'test-name';
+          nameEl.textContent = test.name;
+
+          cellEl.appendChild(nameEl);
+
+          if (!test.passed && test.error) {
+            const detailEl = document.createElement('div');
+            detailEl.className = 'failure-detail';
+            detailEl.textContent = test.error;
+            cellEl.appendChild(detailEl);
+          }
+
+          const statusEl = document.createElement('span');
+          statusEl.className = `test-status ${test.passed ? 'pass' : 'fail'}`;
+          statusEl.textContent = test.passed ? 'PASS' : 'FAIL';
+
+          rowEl.appendChild(dotEl);
+          rowEl.appendChild(cellEl);
+          rowEl.appendChild(statusEl);
+          groupEl.appendChild(rowEl);
+        });
+
+        resultsEl.appendChild(groupEl);
+      });
+
+      // Update summary bar
+      const allPassed = totalFail === 0;
+      document.getElementById('summary-title').textContent = allPassed
+        ? `All ${totalTests} tests passed`
+        : `${totalFail} of ${totalTests} tests failed`;
+
+      document.getElementById('badge-pass').textContent = `${totalPass} passed`;
+      document.getElementById('badge-fail').textContent = `${totalFail} failed`;
+      document.getElementById('badge-total').textContent = `${totalTests} total`;
+
+      const pct = totalTests ? Math.round((totalPass / totalTests) * 100) : 0;
+      document.getElementById('progress-fill').style.width = pct + '%';
+
+      if (allPassed) {
+        document.getElementById('badge-fail').style.display = 'none';
+      }
+    </script>
+  </body>
+</html>

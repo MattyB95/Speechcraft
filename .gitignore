@@ -1,0 +1,10 @@
+# JetBrains IDEs
+.idea/
+
+# Node.js
+node_modules/
+coverage/
+
+# Claude AI
+.claude/
+.cadence/

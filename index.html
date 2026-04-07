@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Speechcraft — Speech Rehearsal Practice</title>
+    <style>
+      :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --surface2: #252838;
+        --accent: #6c63ff;
+        --accent2: #a78bfa;
+        --correct: #22c55e;
+        --skipped: #f59e0b;
+        --wrong: #ef4444;
+        --text: #e2e8f0;
+        --text-muted: #64748b;
+        --radius: 10px;
+        --transition: 0.2s ease;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* ── Layout ── */
+      .app-header {
+        width: 100%;
+        padding: 18px 32px;
+        border-bottom: 1px solid var(--surface2);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .app-header h1 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--accent2);
+      }
+
+      .app-header .tagline {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .screen {
+        display: none;
+        width: 100%;
+        max-width: 860px;
+        padding: 32px 24px 48px;
+        flex: 1;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      /* ── Buttons ── */
+      button {
+        cursor: pointer;
+        border: none;
+        border-radius: var(--radius);
+        font-size: 0.95rem;
+        font-weight: 600;
+        transition:
+          background var(--transition),
+          transform var(--transition),
+          opacity var(--transition);
+      }
+
+      button:active {
+        transform: scale(0.97);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        padding: 12px 28px;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: #7c74ff;
+      }
+
+      .btn-secondary {
+        background: var(--surface2);
+        color: var(--text);
+        padding: 10px 22px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: #2e3249;
+      }
+
+      .btn-danger {
+        background: transparent;
+        color: var(--wrong);
+        padding: 10px 22px;
+        border: 1px solid var(--wrong);
+      }
+
+      .btn-danger:hover {
+        background: rgba(239, 68, 68, 0.1);
+      }
+
+      /* ── Setup Screen ── */
+      #screen-setup h2 {
+        font-size: 1.6rem;
+        margin-bottom: 6px;
+      }
+
+      #screen-setup .subtitle {
+        color: var(--text-muted);
+        margin-bottom: 28px;
+        font-size: 0.95rem;
+      }
+
+      .form-group {
+        margin-bottom: 24px;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 8px;
+      }
+
+      textarea {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--surface2);
+        border-radius: var(--radius);
+        color: var(--text);
+        font-size: 0.95rem;
+        line-height: 1.7;
+        padding: 14px 16px;
+        resize: vertical;
+        min-height: 180px;
+        outline: none;
+        transition: border-color var(--transition);
+      }
+
+      textarea:focus {
+        border-color: var(--accent);
+      }
+
+      textarea::placeholder {
+        color: var(--text-muted);
+      }
+
+      .options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      @media (max-width: 560px) {
+        .options-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .option-card {
+        background: var(--surface);
+        border: 1px solid var(--surface2);
+        border-radius: var(--radius);
+        padding: 18px 20px;
+      }
+
+      .option-card .option-title {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 14px;
+      }
+
+      .slider-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      input[type='range'] {
+        flex: 1;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 5px;
+        background: var(--surface2);
+        border-radius: 3px;
+        outline: none;
+      }
+
+      input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        background: var(--accent);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background var(--transition);
+      }
+
+      input[type='range']::-webkit-slider-thumb:hover {
+        background: var(--accent2);
+      }
+
+      .slider-value {
+        min-width: 38px;
+        text-align: right;
+        font-weight: 700;
+        color: var(--accent2);
+        font-size: 1rem;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .toggle-row span {
+        font-size: 0.92rem;
+        color: var(--text);
+      }
+
+      .toggle {
+        position: relative;
+        width: 46px;
+        height: 26px;
+      }
+
+      .toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+      }
+
+      .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: var(--surface2);
+        border-radius: 26px;
+        cursor: pointer;
+        transition: background var(--transition);
+      }
+
+      .toggle input:checked + .toggle-track {
+        background: var(--accent);
+      }
+
+      .toggle-track::after {
+        content: '';
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        background: #fff;
+        border-radius: 50%;
+        top: 3px;
+        left: 3px;
+        transition: transform var(--transition);
+      }
+
+      .toggle input:checked + .toggle-track::after {
+        transform: translateX(20px);
+      }
+
+      .compat-warning {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        color: #fca5a5;
+        font-size: 0.9rem;
+        margin-bottom: 22px;
+      }
+
+      /* ── Practice Screen ── */
+      .practice-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .mic-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .mic-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: background var(--transition);
+      }
+
+      .mic-dot.active {
+        background: var(--correct);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
+        }
+        50% {
+          box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+        }
+      }
+
+      .practice-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .hint-banner {
+        background: linear-gradient(135deg, rgba(108, 99, 255, 0.2), rgba(167, 139, 250, 0.15));
+        border: 1px solid rgba(108, 99, 255, 0.4);
+        border-radius: var(--radius);
+        padding: 12px 20px;
+        margin-bottom: 20px;
+        display: none;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hint-banner.visible {
+        display: flex;
+      }
+
+      .hint-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--accent2);
+        white-space: nowrap;
+      }
+
+      .hint-word {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 1px;
+      }
+
+      .passage-container {
+        background: var(--surface);
+        border: 1px solid var(--surface2);
+        border-radius: var(--radius);
+        padding: 24px 28px;
+        line-height: 2;
+        font-size: 1.05rem;
+        margin-bottom: 18px;
+        min-height: 160px;
+      }
+
+      .word-token {
+        display: inline-block;
+        margin: 2px 4px;
+        padding: 2px 1px;
+        border-radius: 4px;
+        transition: all 0.15s ease;
+        cursor: default;
+      }
+
+      .word-token.pending {
+        color: var(--text-muted);
+      }
+
+      .word-token.current {
+        color: #fff;
+        background: rgba(108, 99, 255, 0.25);
+        box-shadow: 0 0 10px rgba(108, 99, 255, 0.4);
+        border-bottom: 2px solid var(--accent);
+        padding-bottom: 0;
+      }
+
+      .word-token.correct {
+        color: var(--correct);
+      }
+
+      .word-token.skipped {
+        color: var(--skipped);
+      }
+
+      /* Hide-text mode */
+      .word-token.hide-pending {
+        color: transparent;
+        background: var(--text-muted);
+        border-radius: 2px;
+        user-select: none;
+        letter-spacing: 1px;
+      }
+
+      .word-token.hide-current {
+        color: transparent;
+        background: rgba(167, 139, 250, 0.4);
+        border-radius: 2px;
+        border-bottom: 2px solid var(--accent2);
+        box-shadow: 0 0 10px rgba(167, 139, 250, 0.3);
+        user-select: none;
+        letter-spacing: 1px;
+        padding-bottom: 0;
+      }
+
+      .interim-preview {
+        background: var(--surface);
+        border: 1px solid var(--surface2);
+        border-radius: var(--radius);
+        padding: 10px 16px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        min-height: 38px;
+        font-style: italic;
+      }
+
+      .interim-preview .interim-label {
+        font-style: normal;
+        font-weight: 600;
+        color: var(--accent2);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-right: 8px;
+      }
+
+      /* ── Progress bar ── */
+      .progress-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .progress-bar-track {
+        flex: 1;
+        height: 5px;
+        background: var(--surface2);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        border-radius: 3px;
+        transition: width 0.3s ease;
+        width: 0%;
+      }
+
+      .progress-text {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      /* ── Results Screen ── */
+      #screen-results h2 {
+        font-size: 1.6rem;
+        margin-bottom: 6px;
+      }
+
+      #screen-results .subtitle {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+        margin-bottom: 32px;
+      }
+
+      .results-layout {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 32px;
+      }
+
+      .accuracy-circle {
+        position: relative;
+        width: 160px;
+        height: 160px;
+      }
+
+      .accuracy-circle svg {
+        width: 160px;
+        height: 160px;
+        transform: rotate(-90deg);
+      }
+
+      .accuracy-circle .track {
+        fill: none;
+        stroke: var(--surface2);
+        stroke-width: 10;
+      }
+
+      .accuracy-circle .fill {
+        fill: none;
+        stroke-width: 10;
+        stroke-linecap: round;
+        stroke-dasharray: 408;
+        stroke-dashoffset: 408;
+        transition:
+          stroke-dashoffset 1s ease,
+          stroke 0.5s ease;
+      }
+
+      .accuracy-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .accuracy-pct {
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      .accuracy-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-top: 2px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        width: 100%;
+        max-width: 480px;
+      }
+
+      @media (max-width: 460px) {
+        .stats-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--surface2);
+        border-radius: var(--radius);
+        padding: 20px 16px;
+        text-align: center;
+      }
+
+      .stat-card .stat-count {
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1;
+        margin-bottom: 6px;
+      }
+
+      .stat-card .stat-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+      }
+
+      .stat-card.stat-correct .stat-count {
+        color: var(--correct);
+      }
+      .stat-card.stat-skipped .stat-count {
+        color: var(--skipped);
+      }
+      .stat-card.stat-missed .stat-count {
+        color: var(--wrong);
+      }
+
+      .results-actions {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Speechcraft</h1>
+      <span class="tagline">Speech rehearsal practice</span>
+    </header>
+
+    <!-- ══════════════ SETUP SCREEN ══════════════ -->
+    <section id="screen-setup" class="screen active">
+      <h2>New Session</h2>
+      <p class="subtitle">Paste your passage, configure options, and start practising.</p>
+
+      <div id="compat-warning" class="compat-warning" style="display: none">
+        Your browser does not support the Web Speech API. Please use a recent version of Chrome or
+        Edge.
+      </div>
+
+      <div class="form-group">
+        <label for="passage-input">Passage</label>
+        <textarea
+          id="passage-input"
+          placeholder="Paste or type the text you want to rehearse here..."
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <div class="options-grid" style="margin-bottom: 28px">
+        <div class="option-card">
+          <div class="option-title">Prompt Delay</div>
+          <div class="slider-row">
+            <input type="range" id="delay-slider" min="2" max="15" value="5" />
+            <span class="slider-value"><span id="delay-value">5</span>s</span>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px">
+            Auto-hint appears after this pause
+          </div>
+        </div>
+
+        <div class="option-card">
+          <div class="option-title">Hide Text Mode</div>
+          <div class="toggle-row">
+            <span>Mask unspoken words</span>
+            <label class="toggle">
+              <input type="checkbox" id="hide-toggle" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px">
+            Words appear only after you say them
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="start-btn">Start Practice</button>
+    </section>
+
+    <!-- ══════════════ PRACTICE SCREEN ══════════════ -->
+    <section id="screen-practice" class="screen">
+      <div class="practice-topbar">
+        <div class="mic-indicator">
+          <div class="mic-dot" id="mic-dot"></div>
+          <span id="mic-status">Initialising...</span>
+        </div>
+        <div class="practice-actions">
+          <button class="btn-secondary" id="hint-btn">Hint</button>
+          <button class="btn-secondary" id="restart-btn">Restart</button>
+          <button class="btn-danger" id="finish-btn">Finish</button>
+        </div>
+      </div>
+
+      <div class="hint-banner" id="hint-banner">
+        <span class="hint-label">Hint</span>
+        <span class="hint-word" id="hint-word"></span>
+      </div>
+
+      <div class="progress-row">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <span class="progress-text" id="progress-text">0 / 0</span>
+      </div>
+
+      <div class="passage-container" id="passage-display"></div>
+
+      <div class="interim-preview" id="interim-preview">
+        <span class="interim-label">Hearing</span><span id="interim-text">—</span>
+      </div>
+    </section>
+
+    <!-- ══════════════ RESULTS SCREEN ══════════════ -->
+    <section id="screen-results" class="screen">
+      <h2>Session Complete</h2>
+      <p class="subtitle">Here is how you did.</p>
+
+      <div class="results-layout">
+        <div class="accuracy-circle">
+          <svg viewBox="0 0 140 140">
+            <circle class="track" cx="70" cy="70" r="65" />
+            <circle class="fill" id="accuracy-arc" cx="70" cy="70" r="65" />
+          </svg>
+          <div class="accuracy-label">
+            <span class="accuracy-pct" id="accuracy-pct">—</span>
+            <span class="accuracy-sub">Accuracy</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card stat-correct">
+            <div class="stat-count" id="stat-correct">0</div>
+            <div class="stat-label">Correct</div>
+          </div>
+          <div class="stat-card stat-skipped">
+            <div class="stat-count" id="stat-skipped">0</div>
+            <div class="stat-label">Skipped</div>
+          </div>
+          <div class="stat-card stat-missed">
+            <div class="stat-count" id="stat-missed">0</div>
+            <div class="stat-label">Missed</div>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button class="btn-primary" id="try-again-btn">Try Again</button>
+          <button class="btn-secondary" id="new-passage-btn">New Passage</button>
+        </div>
+      </div>
+    </section>
+
+    <script src="engine.js"></script>
+    <script>
+      'use strict';
+
+      /** Produce a block string matching the visual width of `word`. */
+      function makeBlock(word, full = true) {
+        const len = word.length;
+        return (full ? '█' : '░').repeat(len);
+      }
+
+      // ── Screen management ────────────────────────────────────────────────────
+
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      // ── State ────────────────────────────────────────────────────────────────
+
+      let session = null;
+
+      let finalTranscript = '';
+      let processedSpokenCount = 0;
+
+      let lastMatchTime = 0;
+      let promptDelay = 5;
+      let hideMode = false;
+      let practising = false;
+
+      let promptInterval = null;
+      let recognition = null;
+
+      // ── Speech Recognition ───────────────────────────────────────────────────
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      function initRecognition() {
+        if (!SpeechRecognition) return;
+
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-GB';
+
+        recognition.onstart = () => {
+          document.getElementById('mic-dot').classList.add('active');
+          document.getElementById('mic-status').textContent = 'Listening';
+        };
+
+        recognition.onend = () => {
+          document.getElementById('mic-dot').classList.remove('active');
+          document.getElementById('mic-status').textContent = 'Mic off';
+          if (practising) {
+            // Auto-restart to handle Chrome's 60s cut-off
+            try {
+              recognition.start();
+            } catch (_) {}
+          }
+        };
+
+        recognition.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            document.getElementById('mic-status').textContent = 'Mic blocked';
+          }
+        };
+
+        recognition.onresult = (event) => {
+          let newFinalText = '';
+          let interimText = '';
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            if (result.isFinal) {
+              newFinalText += result[0].transcript + ' ';
+            } else {
+              interimText += result[0].transcript;
+            }
+          }
+
+          if (newFinalText.trim()) {
+            finalTranscript += newFinalText;
+            const allSpoken = tokenise(finalTranscript);
+            const newWords = allSpoken.slice(processedSpokenCount);
+            if (newWords.length) {
+              session = matchWords(session, newWords);
+              processedSpokenCount = allSpoken.length;
+              if (session.advanced) {
+                lastMatchTime = Date.now();
+                hideHint();
+              }
+              if (session.currentIndex >= session.targetWords.length) {
+                endSession();
+                return;
+              }
+              renderPassage();
+              updateProgress();
+            }
+          }
+
+          const interimEl = document.getElementById('interim-text');
+          interimEl.textContent = interimText.trim() || '—';
+        };
+      }
+
+      // ── Passage rendering ────────────────────────────────────────────────────
+
+      function renderPassage() {
+        const container = document.getElementById('passage-display');
+        container.innerHTML = '';
+
+        session.targetWords.forEach((word, i) => {
+          const span = document.createElement('span');
+          span.dataset.index = i;
+
+          const state = session.wordStates[i] || 'pending';
+
+          if (hideMode) {
+            if (state === 'pending') {
+              span.className = 'word-token hide-pending';
+              span.textContent = makeBlock(word, true);
+            } else if (state === 'current') {
+              span.className = 'word-token hide-current';
+              span.textContent = makeBlock(word, false);
+            } else {
+              // correct or skipped — reveal
+              span.className = `word-token ${state}`;
+              span.textContent = word;
+            }
+          } else {
+            span.className = `word-token ${state}`;
+            span.textContent = word;
+          }
+
+          container.appendChild(span);
+
+          // Scroll current word into view
+          if (state === 'current') {
+            requestAnimationFrame(() => {
+              span.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            });
+          }
+        });
+      }
+
+      function updateProgress() {
+        const done = session.wordStates.filter((s) => s === 'correct' || s === 'skipped').length;
+        const total = session.targetWords.length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('progress-text').textContent = `${done} / ${total}`;
+      }
+
+      // ── Hint system ──────────────────────────────────────────────────────────
+
+      function showHint() {
+        if (!session || session.currentIndex >= session.targetWords.length) return;
+        const banner = document.getElementById('hint-banner');
+        document.getElementById('hint-word').textContent =
+          session.targetWords[session.currentIndex];
+        banner.classList.add('visible');
+      }
+
+      function hideHint() {
+        document.getElementById('hint-banner').classList.remove('visible');
+      }
+
+      function startPromptInterval() {
+        clearInterval(promptInterval);
+        promptInterval = setInterval(() => {
+          if (!practising) return;
+          if (Date.now() - lastMatchTime > promptDelay * 1000) {
+            showHint();
+          }
+        }, 500);
+      }
+
+      // ── Session lifecycle ────────────────────────────────────────────────────
+
+      function startSession(passage) {
+        if (!tokenise(passage).length) {
+          alert('Please enter a passage with at least one speakable word.');
+          return;
+        }
+
+        session = createSession(passage);
+        if (!session.targetWords.length) return;
+
+        finalTranscript = '';
+        processedSpokenCount = 0;
+        practising = true;
+        lastMatchTime = Date.now();
+
+        renderPassage();
+        updateProgress();
+        hideHint();
+
+        document.getElementById('interim-text').textContent = '—';
+
+        showScreen('screen-practice');
+
+        startPromptInterval();
+
+        if (recognition) {
+          try {
+            recognition.stop();
+          } catch (_) {}
+          setTimeout(() => {
+            try {
+              recognition.start();
+            } catch (_) {}
+          }, 200);
+        }
+      }
+
+      function endSession() {
+        practising = false;
+        clearInterval(promptInterval);
+
+        if (recognition) {
+          try {
+            recognition.stop();
+          } catch (_) {}
+        }
+
+        const { correct, skipped, missed, accuracy } = getResults(session);
+
+        showResults(accuracy, correct, skipped, missed);
+      }
+
+      function showResults(accuracy, correct, skipped, missed) {
+        document.getElementById('stat-correct').textContent = correct;
+        document.getElementById('stat-skipped').textContent = skipped;
+        document.getElementById('stat-missed').textContent = missed;
+        document.getElementById('accuracy-pct').textContent = accuracy + '%';
+
+        // Colour the arc
+        const arc = document.getElementById('accuracy-arc');
+        const circumference = 2 * Math.PI * 65; // 408.41
+        arc.style.strokeDashoffset = String(circumference * (1 - accuracy / 100));
+
+        let arcColor;
+        if (accuracy >= 90) arcColor = 'var(--correct)';
+        else if (accuracy >= 60) arcColor = 'var(--skipped)';
+        else arcColor = 'var(--wrong)';
+
+        arc.style.stroke = arcColor;
+        document.getElementById('accuracy-pct').style.color = arcColor;
+
+        showScreen('screen-results');
+      }
+
+      // ── Event wiring ─────────────────────────────────────────────────────────
+
+      document.getElementById('delay-slider').addEventListener('input', function () {
+        document.getElementById('delay-value').textContent = this.value;
+        promptDelay = parseInt(this.value, 10);
+      });
+
+      document.getElementById('start-btn').addEventListener('click', () => {
+        const passage = document.getElementById('passage-input').value.trim();
+        if (!passage) {
+          document.getElementById('passage-input').focus();
+          return;
+        }
+        promptDelay = parseInt(document.getElementById('delay-slider').value, 10);
+        hideMode = document.getElementById('hide-toggle').checked;
+        startSession(passage);
+      });
+
+      document.getElementById('hint-btn').addEventListener('click', showHint);
+
+      document.getElementById('restart-btn').addEventListener('click', () => {
+        if (recognition) {
+          try {
+            recognition.stop();
+          } catch (_) {}
+        }
+        practising = false;
+        clearInterval(promptInterval);
+        setTimeout(() => startSession(document.getElementById('passage-input').value.trim()), 150);
+      });
+
+      document.getElementById('finish-btn').addEventListener('click', endSession);
+
+      document.getElementById('try-again-btn').addEventListener('click', () => {
+        promptDelay = parseInt(document.getElementById('delay-slider').value, 10);
+        hideMode = document.getElementById('hide-toggle').checked;
+        startSession(document.getElementById('passage-input').value.trim());
+      });
+
+      document.getElementById('new-passage-btn').addEventListener('click', () => {
+        showScreen('screen-setup');
+      });
+
+      // ── Init ─────────────────────────────────────────────────────────────────
+
+      (function init() {
+        if (!SpeechRecognition) {
+          document.getElementById('compat-warning').style.display = 'block';
+          document.getElementById('start-btn').disabled = true;
+        } else {
+          initRecognition();
+        }
+      })();
+    </script>
+  </body>
+</html>
