@@ -1,0 +1,38 @@
+{
+  "name": "speechcraft",
+  "description": "Browser-based speech rehearsal tool",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint engine.js",
+    "lint:fix": "eslint engine.js --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/*.test.js"
+    ]
+  },
+  "lint-staged": {
+    "engine.js": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{html,json,md,mjs}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "eslint": "^9.25.0",
+    "globals": "^15.15.0",
+    "husky": "^9.1.7",
+    "jest": "^30.3.0",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.5.3"
+  }
+}
