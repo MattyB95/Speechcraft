@@ -19,11 +19,11 @@ hooks:
 
 # Open the app in the browser
 open:
-    open index.html
+    npx open-cli index.html
 
 # Open the browser-based test runner
 open-tests:
-    open tests/index.html
+    npx open-cli tests/index.html
 
 # Start a local HTTP server (mirrors the GitHub Pages environment)
 serve:

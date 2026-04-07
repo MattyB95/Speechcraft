@@ -759,7 +759,7 @@
 
       /** Produce a block string matching the visual width of `word`. */
       function makeBlock(word, full = true) {
-        const len = cleanWord(word).length || word.length;
+        const len = word.length;
         return (full ? '█' : '░').repeat(len);
       }
 
@@ -932,6 +932,11 @@
       // ── Session lifecycle ────────────────────────────────────────────────────
 
       function startSession(passage) {
+        if (!tokenise(passage).length) {
+          alert('Please enter a passage with at least one speakable word.');
+          return;
+        }
+
         session = createSession(passage);
         if (!session.targetWords.length) return;
 
